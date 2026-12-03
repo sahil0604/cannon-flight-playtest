@@ -11,7 +11,7 @@
    None of this is the real game. */
 :root{
   --day:#d5e9f4; --ink:#14203c; --panel:#1b2c58; --sun:#ffc531; --red:#d9322f; --mint:#2fbf86; --white:#f7fbff; --mute:#4a5b7d; --track:#a9c8dc;
-  --card:rgba(255,249,236,.95); --qh:clamp(112px,31vh,170px);
+  --card:rgba(255,249,236,.95); --qh:clamp(100px,28vh,150px);
   --display:"Bungee","Arial Black",sans-serif; --body:"Lexend","Trebuchet MS",sans-serif;
 }
 *{box-sizing:border-box}
@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 /* the question window: small, at the bottom middle, over the ground (D1.2b) */
 .qwin{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%);height:var(--qh);
-  width:min(680px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+  width:min(600px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
   background:var(--card);border-radius:20px;padding:7px 10px 9px;display:grid;grid-template-rows:6px minmax(0,1fr) auto;gap:5px;
   box-shadow:0 6px 24px rgba(20,32,60,.28);-webkit-user-select:none;user-select:none}
 .qwin.off{visibility:hidden}
@@ -32,22 +32,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .timer i.late{background:var(--red)}
 .qline{display:flex;align-items:center;justify-content:center;gap:16px;min-height:0;overflow:hidden}
 .q{font:400 clamp(20px,6.6vh,34px)/1.1 var(--display);text-align:center}
-.q.pic{font:400 clamp(28px,9vh,48px)/1.05 var(--body)}
-.q.sent{font:600 clamp(14px,4.2vh,21px)/1.25 var(--body);text-wrap:balance}
-.q.letter{font:700 clamp(26px,8vh,42px)/1.05 var(--body)}
+.q.pic{font:400 clamp(22px,6.8vh,42px)/1.05 var(--body)}
+.q.sent{font:600 clamp(13px,4vh,20px)/1.2 var(--body);text-wrap:balance}
+.q.letter{font:700 clamp(22px,6.8vh,38px)/1.05 var(--body)}
 .q em{font-style:normal;color:#b5541b;border-bottom:3px solid var(--sun);padding-inline:4px}
 .q .tell{font:700 clamp(16px,5vh,24px)/1 var(--body);margin-left:10px}
 .dots{display:flex;gap:12px}.dots:empty{display:none}
 .dots span{display:flex;gap:3px;flex-wrap:wrap;max-width:62px}
-.dots u{width:11px;height:11px;border-radius:50%;background:var(--sun)}.dots span+span u{background:#ff8f6b}
+.dots u{width:9px;height:9px;border-radius:50%;background:var(--sun)}.dots span+span u{background:#ff8f6b}
 .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.opts button{font:400 clamp(18px,5.6vh,26px)/1 var(--display);height:max(48px,12.5vh);padding:4px 2px;border:0;border-radius:14px;
+.opts button{font:400 clamp(18px,5.6vh,26px)/1 var(--display);height:max(44px,11vh);padding:4px 2px;border:0;border-radius:14px;
   background:var(--white);color:var(--ink);box-shadow:inset 0 -4px 0 rgba(20,32,60,.14);cursor:pointer;touch-action:manipulation;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+  display:flex;flex-direction:row;gap:8px;align-items:center;justify-content:center;min-width:0}
 .opts.letter button{font:700 clamp(22px,7vh,34px)/1 var(--body)}
 .opts.pics button{font:400 clamp(24px,7.5vh,40px)/1 var(--body)}
 .opts.words button{font:600 clamp(14px,4.2vh,20px)/1.1 var(--body)}
-.opts button small{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:4px;max-width:66px}
+.opts button small{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-start;max-width:48px}
 .opts button small u{width:7px;height:7px;border-radius:50%;background:var(--red)}
 .opts button:disabled{cursor:default}
 .opts button.good{background:var(--mint);color:var(--ink)}

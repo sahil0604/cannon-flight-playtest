@@ -259,6 +259,11 @@ function makeEng(E,id,rnd=Math.random){
 /* portal questions come from what is in play and count for nothing (4.5g) */
 const portalQ=(rec,subj,rnd=Math.random)=>{if(subj==='math')return makeMath(rec.math.lv,rnd);const E=engOf(rec,rnd),a=E.group.length?E.group:E.done.length?E.done:E.order.slice(0,6);return makeEng({...E,sid:{}},a[Math.floor(rnd()*a.length)],rnd)};
 
+/* the voice (T8, this test page only): the clips that read a question. Math and letters are read when they appear,
+   words and sentences after the answer, because reading them first gives the answer away. Math is three clips joined: 12, times, 11 */
+const OPS={'+':'plus','−':'minus','×':'times','÷':'divided-by'},slug=s=>s.replace(/ /g,'-'),readFirst=q=>q.subj==='math'||q.step<=2;
+function voiceOf(q){if(q.subj==='math'){const[a,o,b]=q.t.split(' ');return['n'+a,OPS[o],'n'+b]}return[q.step===1?'l-'+q.id:q.step===4?`s-${slug(q.id)}-${q.sid}`:'w-'+slug(q.id)]}
+
 /* ---- pretend players ---- */
 const PILOTS=[
   {id:'you',n:'A real player',d:'answers for themself'},
@@ -311,6 +316,13 @@ function read(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e
 /* sound */
 function tone(fr,to,d,type='square',v=.05){if(!sound||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(fr,n);o.frequency.exponentialRampToValueAtTime(Math.max(30,to),n+d);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.0005,n+d);o.connect(a).connect(ac.destination);o.start();o.stop(n+d)}
 function wake(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
+/* the voice (T8): short clips made ahead and listened to (2.9f), joined back to back. A missing clip means nothing is said.
+   A new question cuts off the last one; the child can tap at any time and never waits for it (1.1d) */
+const clips={};let voiceN=0,voiceOn=[];
+const clip=k=>clips[k]||(clips[k]=fetch('voice/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n))).catch(()=>null));
+function hush(){voiceN++;voiceOn.forEach(s=>{try{s.stop()}catch(e){}});voiceOn=[]}
+async function speak(q){hush();if(!sound||!ac||!q)return;const n=voiceN,bufs=await Promise.all(voiceOf(q).map(clip));if(n!==voiceN||!sound||bufs.includes(null))return;
+  let t=ac.currentTime+.03;for(const b of bufs){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(t);t+=b.duration+.05;voiceOn.push(s)}}
 const sfx={boom(){tone(160,35,.7,'sawtooth',.16)},good(k){tone(420+60*Math.min(k,8),760+80*Math.min(k,8),.18)},bad(){tone(220,60,.6,'sawtooth',.07);tone(90,70,.4)},wings(){tone(300,1200,.5,'triangle',.1)},ufo(){tone(900,300,.9,'sine',.12);tone(500,1400,.9,'sine',.08)},bonk(){tone(130,45,.25,'triangle',.2)},boing(){tone(150,600,.28,'triangle',.12)},win(){[0,1,2,3].forEach(i=>setTimeout(()=>tone(400*Math.pow(1.26,i),420*Math.pow(1.26,i),.22,'triangle',.12),i*130))},fall(){tone(900,120,1.4,'sine',.07)},whoosh(){tone(300,700,.2,'sine',.06)},gate(){tone(200,1600,1.1,'sine',.12);tone(600,90,1.1,'triangle',.06)},zap(){tone(1400,300,.22,'triangle',.1)},pop(){tone(700,1900,.12,'sine',.14)},pff(){tone(240,120,.3,'sine',.05)},fuse(){tone(2600,1800,.95,'sawtooth',.012)}};
 
 /* Anonymous play results (owner, 2026-12-03; Stage 1 decision 7.1e, for this test page only). Sent only when a grown-up ticks the box,
@@ -336,7 +348,7 @@ function launch(p=.8){wake();sfx.boom();g.boom=1;g.shake=calmMotion?0:6+10*p;bur
 function newQ(){const r=rec();if(cfg.subj==='math')return nextMath(r.math);const E=engOf(r);return makeEng(E,pickEng(E))}
 function nextQ(){if(f.dive){dive();return}if(f.portal){gate(true);return}
   Q=null;if(!beginQ(f,sent())){crash('The tank ran dry');return}
-  Q=newQ();picked=-1;bot=human()?null:botPlan(pilot,Q);go('ask');say('');drawQ();save()}
+  Q=newQ();picked=-1;bot=human()?null:botPlan(pilot,Q);go('ask');say('');drawQ();save();if(readFirst(Q))speak(Q)}
 function learn(ok,t){const r=rec(),k=paceKey(),was=lvlNow();
   if(ok&&f.R<=10&&t<40&&t>.5){r.times[k]=(r.times[k]||[]).concat(t).slice(-12);if(Q.words)r.rates=(r.rates||[]).concat(t/Q.words).slice(-20)}
   if(cfg.subj==='math'){if(markMath(r.math,Q,ok))levels()}
@@ -350,6 +362,7 @@ function answer(i){
   ev=settle(f,t,u,ok,rd);
   note('answer',{n:f.q,item:itemOf(),ok:ok?1:0,secs:+t.toFixed(1),usual:+u.toFixed(1),fuel:Math.round(f.fuel),layer:f.layer});
   if(ev.clock){crash('The tank ran dry');return}
+  if(!readFirst(Q))speak(Q);
   learn(ok,t);
   if(ok){
     const r=rec();if(ev.step){r.steps++;if(r.steps>=r.goal)f.dive=true}
@@ -366,8 +379,8 @@ function dive(){f.dive=false;Q=null;g.ufo=0;g.stunt=null;g.swap=false;go('dive')
 /* the portal: questions power the blaster, wrong answers do nothing, the flight waits */
 function gate(inn){Q=null;g.ufo=0;g.stunt=null;if(inn){f.portal=false;f.portals++;const t=portalTime(usual());P={left:t,all:t};spawn();say('A portal!')}else say('Back to the sky!');sfx.gate();go(inn?'gatein':'gateout');drawQ();save()}
 function spawn(){aliens=[0,1,2,3].map(i=>({x:420+i%2*150,y:120+i*62,s:Math.random()*6,c:['#7be08a','#ffb84d','#ff8fc4','#6fd3ff'][i],k:i%4,in:1}))}
-function pNext(){if(P.left<=0){gate(false);return}Q=portalQ(rec(),cfg.subj);picked=-1;f.pq++;bot=human()?null:botPlan(pilot,Q);go('pask');say('');drawQ();save()}
-function pAnswer(i){if(pt<CFG.deaf)return;picked=i;const ok=Q.opts[i]===Q.ans;note('portal',{item:itemOf(),ok:ok?1:0,secs:+pt.toFixed(1)});
+function pNext(){if(P.left<=0){gate(false);return}Q=portalQ(rec(),cfg.subj);picked=-1;f.pq++;bot=human()?null:botPlan(pilot,Q);go('pask');say('');drawQ();save();if(readFirst(Q))speak(Q)}
+function pAnswer(i){if(pt<CFG.deaf)return;picked=i;const ok=Q.opts[i]===Q.ans;if(!readFirst(Q))speak(Q);note('portal',{item:itemOf(),ok:ok?1:0,secs:+pt.toFixed(1)});
   if(ok){const a=aliens.reduce((m,x,j)=>x.in>=1&&(m<0||x.x<aliens[m].x)?j:m,-1);shot={i:Math.max(0,a),t:0,hit:false};sfx.zap();say('');go('pfire')}
   else{sfx.pff();say(wordOf());go('pshow')}drawQ()}
 
@@ -407,11 +420,11 @@ function locks(){['age','subj','lvl'].forEach(i=>$(i).disabled=ph!=='ready')}
 $('age').onchange=e=>{cfg.age=e.target.value;save()};
 $('subj').onchange=e=>{cfg.subj=e.target.value;levels()};
 $('lvl').onchange=e=>{const v=+e.target.value,r=rec();if(cfg.subj==='math'){r.math.lv=v;r.math.win=[];r.math.owed=[]}else r.eng.step=v;save()};
-$('snd').onclick=e=>{sound=!sound;e.target.textContent='Sound: '+(sound?'on':'off')};
+$('snd').onclick=e=>{sound=!sound;if(!sound)hush();e.target.textContent='Sound: '+(sound?'on':'off')};
 let sure=0;$('fresh').onclick=e=>{const b=e.target;if(Date.now()-sure>4000){sure=Date.now();b.textContent='Tap again to wipe progress';setTimeout(()=>{b.textContent='Start as a new child'},4000);return}
   sure=0;mine=newRec(PLACES.length);botRec={};pendingFlight=null;log=[];unpause();$('card').innerHTML='';levels();rows();ready();b.textContent='Start as a new child'};
 function unpause(){paused=false;$('pause').hidden=true}
-function hold(t){save();paused=true;$('pause').hidden=false;$('pauseT').textContent=t||'Your flight is waiting for you.'}
+function hold(t){save();hush();paused=true;$('pause').hidden=false;$('pauseT').textContent=t||'Your flight is waiting for you.'}
 /* coming back never reopens the same question: it counts for nothing and a new one comes (R4d) */
 function resume(){unpause();if(ph==='ask'){f.q--;f.fuel=Math.min(100,f.fuel+burnOf(f,sent()));nextQ()}else if(ph==='pask'){f.pq--;pNext()}}
 function offer(){const p=pendingFlight;pendingFlight=null;f=p.f;P=p.P;Q=null;fall=null;g=fresh();g.ox=0;g.wing=f.R>=CFG.wings?1:0;g.cam=CAM[f.layer];g.h=g.cam+150;g.show=f.fuel;parts=[];

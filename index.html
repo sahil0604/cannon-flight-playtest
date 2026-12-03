@@ -121,11 +121,7 @@ td .btn{padding:2px 8px;font-size:12px}
   <label class="tick" id="sendRow" hidden><input type="checkbox" id="send"><span>Send anonymous play results to the makers of this test. No name, no contact details and nothing that says who is playing. It sends the age range, subject and level, each answer (right or wrong, and how many seconds it took) and how each flight ended.</span></label>
   <div class="row"><button class="btn go" id="play" type="button">Play</button><button class="btn" id="snd" type="button">Sound: on</button><button class="btn" id="fresh" type="button">Start as a new child</button></div>
   <details><summary>Flights so far</summary>
-    <div class="log"><table><thead><tr><th>Flight</th><th>Time</th><th>Right</th><th>Aliens</th><th>Steps</th><th>Fall</th><th>Went again unasked?</th></tr></thead><tbody id="rows"></tbody></table></div></details>
-  <details><summary>What to watch for</summary>
-    <p>After a fall, stay quiet and count to ten. Did they launch again without being asked? Mark it under "Flights so far".</p>
-    <p>In the portal, do they read the question or tap quickly?</p>
-    <p>Can they tell you how much fuel is left, and what a right answer does?</p></details>
+    <div class="log"><table><thead><tr><th>Flight</th><th>Time</th><th>Right</th><th>Aliens</th><th>Steps</th><th>Fall</th></tr></thead><tbody id="rows"></tbody></table></div></details>
   <p class="hint">Keys on a computer: Space launches, 1 to 4 answer, arrows do stunts. Progress stays in this browser. The Grown-up button at the cannon brings this back.</p>
 </div></div>
 
@@ -379,7 +375,7 @@ function crash(m){const r=rec(),ep=epicFall(r,f);say(m+(Q&&picked<0?'. '+wordOf(
   fall={ep,k:r.order[r.pi],kind:Math.floor(Math.random()*3),n:0,why:m};g.b=ep?4:[0,0,1][fall.kind];g.spin=ep?9:[9,3,5][fall.kind];g.ufo=0;g.landed=0;g.prop=false;g.stunt=null;g.snow=0;go('fall');drawQ(true);locks()}
 function endFlight(){const r=rec(),pl=PLACES[fall.k],best=f.popped>r.best;if(best)r.best=f.popped;
   note('fall',{right:f.R,asked:f.q,steps:f.steps,aliens:f.popped,epic:fall.ep?1:0,secs:Math.round(f.secs),cause:fall.why,place:pl.n});
-  log.unshift({f:cfg.n,n:'',w:cfg.subj==='math'?'Math '+r.math.lv:STEPS[r.eng.step-1],s:Math.round(f.secs),r:f.R,q:f.q,a:f.popped,po:f.portals,pq:f.pq,st:f.steps,fall:fall.ep?'epic: '+pl.epic:SIMPLE[fall.kind],again:''});
+  log.unshift({f:cfg.n,n:'',w:cfg.subj==='math'?'Math '+r.math.lv:STEPS[r.eng.step-1],s:Math.round(f.secs),r:f.R,q:f.q,a:f.popped,po:f.portals,pq:f.pq,st:f.steps,fall:fall.ep?'epic: '+pl.epic:SIMPLE[fall.kind]});
   const I={r:'<svg viewBox="0 0 26 26" aria-label="Right answers"><path d="M4 14l6 6L22 6" fill="none" stroke="#2a9d6e" stroke-width="5"/></svg>',a:'<svg viewBox="0 0 26 26" aria-label="Aliens popped"><circle cx="13" cy="14" r="10" fill="#7be08a"/><circle cx="9" cy="12" r="3" fill="#fff"/><circle cx="17" cy="12" r="3" fill="#fff"/><circle cx="9" cy="12" r="1.4" fill="#14203c"/><circle cx="17" cy="12" r="1.4" fill="#14203c"/><path d="M9 18q4 4 8 0" fill="none" stroke="#14203c" stroke-width="2"/></svg>',s:'<svg viewBox="0 0 26 26" aria-label="Steps"><path d="M6 24V3h15l-4 5 4 5H8v11z" fill="#d9322f"/></svg>'};
   $('card').innerHTML=`<p>${fall.ep?'Epic!':'What a fall!'}</p><div>${I.r}<span>${f.R}</span></div><div>${I.a}<span>${f.popped}</span></div><div>${I.s}<span>${f.steps}</span></div>`+(best?'<span class="best">Your best alien score!</span>':r.best?`<span class="best">Best: ${r.best} aliens</span>`:'');
   if(fall.ep)nextPlace(r);rows();save();flush()}
@@ -402,10 +398,9 @@ function drawQ(off){$('qwin').classList.toggle('off',!Q||['ready','fuse','launch
     if(showAns)b.className=v===Q.ans?'good':i===picked?'bad':'dim';
     b.onclick=()=>answer(i);o.append(b)});
 }
-function rows(){const t=$('rows');t.innerHTML='';if(!log.length){t.innerHTML='<tr><td colspan="7">Each flight is listed here when it ends.</td></tr>';return}
+function rows(){const t=$('rows');t.innerHTML='';if(!log.length){t.innerHTML='<tr><td colspan="6">Each flight is listed here when it ends.</td></tr>';return}
   log.slice(0,30).forEach(l=>{const tr=document.createElement('tr');
-  [(l.n?l.n+', ':'')+l.w,l.s+' s',l.r+' of '+l.q,l.a,l.st,l.fall.split(':')[0]].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td)});
-  const td=document.createElement('td');['Yes','No'].forEach(v=>{const b=document.createElement('button');b.type='button';b.className='btn'+(l.again===v?' on':'');b.textContent=v;b.setAttribute('aria-pressed',l.again===v);b.onclick=()=>{l.again=v;note('again',{of:l.f,v});rows();save()};td.append(b,' ')});tr.append(td);t.append(tr)})}
+  [(l.n?l.n+', ':'')+l.w,l.s+' s',l.r+' of '+l.q,l.a,l.st,l.fall.split(':')[0]].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td)});t.append(tr)})}
 function levels(){const r=rec(),m=cfg.subj==='math';$('lvl').innerHTML='';(m?LEVELS:STEPS).forEach((n,i)=>{const o=document.createElement('option');o.value=i+1;o.textContent=n;$('lvl').append(o)});$('lvl').value=m?r.math.lv:r.eng.step;$('age').value=cfg.age;$('subj').value=cfg.subj;
   $('setHint').textContent=m?'The game then moves the level up or down by itself.':'The game moves to the next step when four out of five are learned, or when 19 of the first 20 are right.'}
 function locks(){['age','subj','lvl'].forEach(i=>$(i).disabled=ph!=='ready')}

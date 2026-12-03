@@ -316,7 +316,7 @@ const sfx={boom(){tone(160,35,.7,'sawtooth',.16)},good(k){tone(420+60*Math.min(k
 /* Anonymous play results (owner, 2026-12-03; Stage 1 decision 7.1e, for this test page only). Sent only when a grown-up ticks the box,
    to a Google Sheet the owner runs (collect.gs). No name, no device or advertising ID. The code below is made fresh on every visit and never saved,
    so it links the rows of one visit and nothing else. Empty ENDPOINT: nothing is sent and the box is not shown. */
-const ENDPOINT='';
+const ENDPOINT='https://script.google.com/macros/s/AKfycbz74DrsYu-nGjPbPej9JXwsHdS8Qnp-FrvWWiuifHNKvHtgUplVTHnRruguoU8IPaWm/exec';
 const RUN=Math.random().toString(36).slice(2,10);let outbox=[],seq=0;
 function note(kind,d){if(!ENDPOINT||!cfg.send)return;outbox.push({run:RUN,seq:++seq,kind,age:cfg.age==='young'?'5-7':'8-13',subj:cfg.subj,lvl:lvlNow(),flight:cfg.n,...d});if(outbox.length>=25)flush()}
 function flush(end){if(!ENDPOINT||!outbox.length)return;const body=JSON.stringify(outbox.splice(0));
